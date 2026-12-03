@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TuneVault - Sales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15121f; --panel:#1e1a2c; --line:#332f47; --text:#ece9f4; --muted:#9a94b0;
+    --gold:#f0a830; --ok:#6fcf97; --bad:#ef6b6b; color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+  a{color:var(--gold);text-decoration:none}
+  a:hover{text-decoration:underline}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .top{display:flex;align-items:center;gap:2rem;flex-wrap:wrap;padding:1rem 1.5rem;border-bottom:1px solid var(--line)}
+  .brand{font:600 1.4rem "Fraunces",Georgia,serif;color:var(--text)}
+  .top nav{display:flex;gap:.25rem;flex-wrap:wrap}
+  .top nav a{color:var(--muted);padding:.4rem .8rem;border-radius:6px}
+  .top nav a.on{color:var(--ink);background:var(--gold);font-weight:700}
+  main{max-width:1000px;margin:0 auto;padding:2rem 1.5rem 4rem}
+  h1{font:600 1.9rem/1.2 "Fraunces",Georgia,serif;margin:0 0 .4rem}
+  h2{font:600 1.2rem "Fraunces",Georgia,serif;margin:2.2rem 0 .8rem}
+  .sub{color:var(--muted);margin:0 0 1.5rem}
+  .msg{padding:.7rem 1rem;border-radius:6px;margin-bottom:1rem;border:1px solid}
+  .msg.ok{border-color:var(--ok);color:var(--ok)}
+  .msg.error{border-color:var(--bad);color:var(--bad)}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:500;font-size:.9rem}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:var(--panel)}
+  .empty{padding:2rem 0;color:var(--muted)}
+  form.search{display:flex;gap:.5rem;margin:1rem 0 1.5rem;flex-wrap:wrap}
+  input,select,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.55rem .75rem}
+  input:focus,select:focus{border-color:var(--gold)}
+  button,.btn{cursor:pointer;background:var(--gold);color:var(--ink);font-weight:700;border-color:var(--gold)}
+  button.ghost{background:transparent;color:var(--gold)}
+  label{display:block;color:var(--muted);font-size:.9rem;margin-bottom:.3rem}
+  .field{margin-bottom:1.2rem;max-width:520px}
+  .field select,.field input{width:100%}
+  .line{display:grid;grid-template-columns:1fr 6rem;gap:.5rem;margin-bottom:.5rem;max-width:520px}
+  .check{display:flex;gap:.6rem;align-items:flex-start;max-width:520px;margin:1.2rem 0;color:var(--muted)}
+  .check input{margin-top:.3rem}
+  .figures{display:flex;gap:2.5rem;flex-wrap:wrap;margin:1rem 0 .5rem}
+  .figures b{display:block;font:600 1.7rem "Fraunces",Georgia,serif;font-variant-numeric:tabular-nums}
+  .figures span{color:var(--muted);font-size:.9rem}
+  .bar{position:relative;min-width:140px}
+  .bar i{position:absolute;inset:.35rem auto .35rem 0;width:var(--w);background:var(--gold);opacity:.25;border-radius:3px}
+  .bar span{position:relative;font-variant-numeric:tabular-nums}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:0 2.5rem}
+  /* invoice detail = a paper receipt on the dark page */
+  .receipt{background:#f4efe3;color:#1d1a26;max-width:560px;padding:1.8rem 1.8rem 1.4rem;border-radius:4px;
+    font:400 .95rem/1.6 "IBM Plex Mono",ui-monospace,monospace;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  .receipt h1{font:600 1.5rem "Fraunces",Georgia,serif;color:#1d1a26}
+  .receipt hr{border:0;border-top:2px dashed #b9b09a;margin:1rem 0}
+  .receipt .row{display:flex;justify-content:space-between;gap:1rem}
+  .receipt .track{font-weight:500}
+  .receipt .meta{color:#6b6454;font-size:.85rem}
+  .receipt .total{font-weight:500;font-size:1.15rem}
+  .back{display:inline-block;margin-bottom:1rem}
+  @media (max-width:520px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">TuneVault</a>
+  <nav aria-label="Sales sections">
+    <a href="{{ url_for('sales.invoices') }}" class="{{ 'on' if view in ('list','detail') }}">Invoices</a>
+    <a href="{{ url_for('sales.add_invoice') }}" class="{{ 'on' if view == 'add' }}">New invoice</a>
+    <a href="{{ url_for('sales.reports') }}" class="{{ 'on' if view == 'reports' }}">Sales reports</a>
+  </nav>
+</header>
+
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}<div class="msg {{ category }}" role="status">{{ message }}</div>{% endfor %}
+{% endwith %}
+
+{% if view == 'list' %}
+  <h1>{% if customer_name %}Invoices for {{ customer_name }}{% else %}Invoices{% endif %}</h1>
+  <p class="sub">{{ stats.Invoices }} invoice{{ '' if stats.Invoices == 1 else 's' }} totalling {{ stats.Spent|money }}{% if stats.Invoices > 200 %} (showing the latest 200){% endif %}</p>
+  <form class="search" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by customer name" aria-label="Search by customer name">
+    <button type="submit">Search</button>
+    {% if q or customer_name %}<a class="btn ghost" style="padding:.55rem .75rem;border:1px solid var(--line);border-radius:6px;font-weight:500" href="{{ url_for('sales.invoices') }}">Clear</a>{% endif %}
+  </form>
+  {% if rows %}
+  <div class="scroll"><table>
+    <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Country</th><th class="n">Total</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('sales.invoice_detail', invoice_id=r.InvoiceId) }}">#{{ r.InvoiceId }}</a></td>
+        <td>{{ r.InvoiceDate|day }}</td>
+        <td><a href="{{ url_for('sales.invoices', customer_id=r.CustomerId) }}">{{ r.CustomerName }}</a></td>
+        <td>{{ r.BillingCountry }}</td>
+        <td class="n">{{ r.Total|money }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+    <p class="empty">No invoices match. Clear the search to see all invoices, or <a href="{{ url_for('sales.add_invoice') }}">create a new one</a>.</p>
+  {% endif %}
+
+{% elif view == 'detail' %}
+  <a class="back" href="{{ url_for('sales.invoices', customer_id=inv.CustomerId) }}">Back to {{ inv.CustomerName }}'s invoices</a>
+  <article class="receipt">
+    <h1>TuneVault</h1>
+    <div class="row"><span>Invoice #{{ inv.InvoiceId }}</span><span>{{ inv.InvoiceDate|day }}</span></div>
+    <div>{{ inv.CustomerName }}</div>
+    <div class="meta">{{ inv.BillingAddress }}, {{ inv.BillingCity }}{% if inv.BillingState %}, {{ inv.BillingState }}{% endif %}, {{ inv.BillingCountry }}</div>
+    <hr>
+    {% for l in lines %}
+      <div class="track">{{ l.TrackName }}</div>
+      <div class="row meta"><span>{{ l.Artist or 'Unknown artist' }}</span><span>{{ l.Quantity }} x {{ l.UnitPrice|money }} = {{ l.LineTotal|money }}</span></div>
+    {% else %}
+      <div class="meta">This invoice has no lines.</div>
+    {% endfor %}
+    <hr>
+    <div class="row total"><span>Total</span><span>{{ inv.Total|money }}</span></div>
+  </article>
+
+{% elif view == 'add' %}
+  <h1>New invoice</h1>
+  <p class="sub">The invoice and its lines are saved together. If anything fails, nothing is saved.</p>
+  <form method="post">
+    <div class="field">
+      <label for="customer_id">Customer</label>
+      <select id="customer_id" name="customer_id" required>
+        <option value="">Choose a customer</option>
+        {% for c in customers %}<option value="{{ c.CustomerId }}" {{ 'selected' if c.CustomerId == selected_customer }}>{{ c.Name }} ({{ c.Country }})</option>{% endfor %}
+      </select>
+    </div>
+    <label for="first-track">Tracks (start typing a title, then pick from the list)</label>
+    <div id="lines">
+      <div class="line">
+        <input id="first-track" name="track" list="track-list" placeholder="Track" autocomplete="off">
+        <input name="quantity" type="number" min="1" value="1" aria-label="Quantity">
+      </div>
+    </div>
+    <datalist id="track-list">
+      {% for t in tracks %}<option value="{{ t.TrackId }} - {{ t.Name }}">{{ t.UnitPrice|money }}</option>{% endfor %}
+    </datalist>
+    <p><button type="button" class="ghost" id="add-line">Add another track</button></p>
+    <label class="check"><input type="checkbox" name="simulate_failure"> <span>Test rollback: force an error after the lines are inserted, so the invoice is undone.</span></label>
+    <button type="submit">Save invoice</button>
+  </form>
+  <script>
+    document.getElementById('add-line').addEventListener('click', function () {
+      var box = document.getElementById('lines');
+      var row = box.firstElementChild.cloneNode(true);
+      row.querySelectorAll('input').forEach(function (i) { i.value = i.name === 'quantity' ? 1 : ''; i.removeAttribute('id'); });
+      box.appendChild(row);
+    });
+  </script>
+
+{% elif view == 'reports' %}
+  <h1>Sales reports</h1>
+  <div class="figures">
+    <div><b>{{ summary.Revenue|money }}</b><span>Total revenue</span></div>
+    <div><b>{{ summary.Invoices }}</b><span>Invoices</span></div>
+    <div><b>{{ summary.AvgInvoice|money }}</b><span>Average invoice</span></div>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>Revenue by year</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Year</th><th>Revenue</th><th class="n">Invoices</th></tr></thead>
+        <tbody>{% for r in by_year %}
+          <tr><td>{{ r.Year }}</td>
+              <td class="bar" style="--w:{{ (r.Revenue|float / max_year * 100)|round(1) }}%"><i></i><span>{{ r.Revenue|money }}</span></td>
+              <td class="n">{{ r.Invoices }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Top countries</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Country</th><th>Revenue</th><th class="n">Invoices</th></tr></thead>
+        <tbody>{% for r in by_country %}
+          <tr><td>{{ r.Country }}</td>
+              <td class="bar" style="--w:{{ (r.Revenue|float / max_country * 100)|round(1) }}%"><i></i><span>{{ r.Revenue|money }}</span></td>
+              <td class="n">{{ r.Invoices }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Highest-spending customers</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Customer</th><th>Country</th><th class="n">Spent</th></tr></thead>
+        <tbody>{% for r in top_customers %}
+          <tr><td><a href="{{ url_for('sales.invoices', customer_id=r.CustomerId) }}">{{ r.Name }}</a></td><td>{{ r.Country }}</td><td class="n">{{ r.Spent|money }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Most purchased tracks</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Track</th><th class="n">Purchased</th></tr></thead>
+        <tbody>{% for r in top_tracks %}
+          <tr><td>{{ r.Track }}</td><td class="n">{{ r.Purchased }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </section>
+  </div>
+{% endif %}
+</main>
+</body>
+</html>
