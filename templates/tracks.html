@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TuneVault - Tracks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15121f; --panel:#1e1a2c; --line:#332f47; --text:#ece9f4; --muted:#9a94b0;
+    --gold:#f0a830; --ok:#6fcf97; --bad:#ef6b6b; color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+  a{color:var(--gold);text-decoration:none}
+  a:hover{text-decoration:underline}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .top{display:flex;align-items:center;gap:2rem;flex-wrap:wrap;padding:1rem 1.5rem;border-bottom:1px solid var(--line)}
+  .brand{font:600 1.4rem "Fraunces",Georgia,serif;color:var(--text)}
+  .top nav{display:flex;gap:.25rem;flex-wrap:wrap}
+  .top nav a{color:var(--muted);padding:.4rem .8rem;border-radius:6px}
+  .top nav a.on{color:var(--ink);background:var(--gold);font-weight:700}
+  main{max-width:1000px;margin:0 auto;padding:2rem 1.5rem 4rem}
+  h1{font:600 1.9rem/1.2 "Fraunces",Georgia,serif;margin:0 0 .4rem}
+  h2{font:600 1.2rem "Fraunces",Georgia,serif;margin:2.2rem 0 .8rem}
+  .sub{color:var(--muted);margin:0 0 1.5rem}
+  .msg{padding:.7rem 1rem;border-radius:6px;margin-bottom:1rem;border:1px solid}
+  .msg.ok{border-color:var(--ok);color:var(--ok)}
+  .msg.error{border-color:var(--bad);color:var(--bad)}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:500;font-size:.9rem}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:var(--panel)}
+  .empty{padding:2rem 0;color:var(--muted)}
+  form.search{display:flex;gap:.5rem;margin:1rem 0 1.5rem;flex-wrap:wrap}
+  input,select,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.55rem .75rem}
+  input:focus,select:focus{border-color:var(--gold)}
+  button,.btn{cursor:pointer;background:var(--gold);color:var(--ink);font-weight:700;border-color:var(--gold)}
+  label{display:block;color:var(--muted);font-size:.9rem;margin-bottom:.3rem}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;margin-bottom:1.5rem}
+  summary{cursor:pointer;font-weight:500}
+  .addgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin:1rem 0}
+  .addgrid input,.addgrid select{width:100%}
+  .pager{display:flex;gap:1.5rem;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">TuneVault</a>
+  <nav aria-label="Sections">
+    <a href="{{ url_for('tracks.catalogue') }}" class="on">Track catalogue</a>
+    <a href="{{ url_for('sales.invoices') }}">Sales</a>
+  </nav>
+</header>
+
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}<div class="msg {{ category }}" role="status">{{ message }}</div>{% endfor %}
+{% endwith %}
+
+  <h1>Track catalogue</h1>
+  <p class="sub">{{ total }} track{{ '' if total == 1 else 's' }}{% if q or genre or media %} match your filters{% endif %} · page {{ page }}</p>
+
+  <form class="search" method="get" action="{{ url_for('tracks.catalogue') }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search track, artist or album" aria-label="Search tracks">
+    <select name="genre" aria-label="Filter by genre">
+      <option value="">All genres</option>
+      {% for g in genres %}<option value="{{ g.Name }}" {{ 'selected' if g.Name == genre }}>{{ g.Name }}</option>{% endfor %}
+    </select>
+    <select name="media_type" aria-label="Filter by media type">
+      <option value="">All media types</option>
+      {% for m in media_types %}<option value="{{ m.Name }}" {{ 'selected' if m.Name == media }}>{{ m.Name }}</option>{% endfor %}
+    </select>
+    <button type="submit">Search</button>
+    {% if q or genre or media %}<a class="btn" style="background:transparent;color:var(--gold);padding:.55rem .75rem;border:1px solid var(--line);border-radius:6px;font-weight:500" href="{{ url_for('tracks.catalogue') }}">Clear</a>{% endif %}
+  </form>
+
+  <details>
+    <summary>Add a new track</summary>
+    <form method="post" action="{{ url_for('tracks.add_track') }}">
+      <div class="addgrid">
+        <div><label for="name">Track name</label><input id="name" type="text" name="name" required></div>
+        <div><label for="album_id">Album</label>
+          <select id="album_id" name="album_id" required>
+            <option value="">Choose an album</option>
+            {% for a in albums %}<option value="{{ a.AlbumId }}">{{ a.Artist }} - {{ a.Title }}</option>{% endfor %}
+          </select></div>
+        <div><label for="genre_id">Genre</label>
+          <select id="genre_id" name="genre_id" required>
+            <option value="">Choose a genre</option>
+            {% for g in genres %}<option value="{{ g.GenreId }}">{{ g.Name }}</option>{% endfor %}
+          </select></div>
+        <div><label for="media_type_id">Media type</label>
+          <select id="media_type_id" name="media_type_id" required>
+            <option value="">Choose a media type</option>
+            {% for m in media_types %}<option value="{{ m.MediaTypeId }}">{{ m.Name }}</option>{% endfor %}
+          </select></div>
+        <div><label for="composer">Composer (optional)</label><input id="composer" type="text" name="composer"></div>
+        <div><label for="seconds">Length (seconds)</label><input id="seconds" type="number" name="seconds" min="1" required></div>
+        <div><label for="unit_price">Price</label><input id="unit_price" type="number" name="unit_price" step="0.01" min="0" value="0.99" required></div>
+      </div>
+      <button type="submit">Add track</button>
+    </form>
+  </details>
+
+  {% if tracks %}
+  <div class="scroll"><table>
+    <thead><tr><th>ID</th><th>Track</th><th>Artist</th><th>Album</th><th>Genre</th><th>Media type</th><th class="n">Length</th><th class="n">Price</th></tr></thead>
+    <tbody>
+    {% for t in tracks %}
+      <tr>
+        <td>{{ t.TrackId }}</td>
+        <td>{{ t.TrackName }}</td>
+        <td>{{ t.ArtistName or '—' }}</td>
+        <td>{{ t.AlbumTitle or '—' }}</td>
+        <td>{{ t.Genre or '—' }}</td>
+        <td>{{ t.MediaType }}</td>
+        <td class="n">{{ t.Milliseconds|duration }}</td>
+        <td class="n">${{ '%.2f'|format(t.UnitPrice) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+    <p class="empty">No tracks match. Clear the filters to see the full catalogue.</p>
+  {% endif %}
+
+  <div class="pager">
+    {% if page > 1 %}<a href="{{ url_for('tracks.catalogue', q=q, genre=genre, media_type=media, page=page-1) }}">← Previous</a>{% endif %}
+    {% if has_next %}<a href="{{ url_for('tracks.catalogue', q=q, genre=genre, media_type=media, page=page+1) }}">Next →</a>{% endif %}
+  </div>
+</main>
+</body>
+</html>
