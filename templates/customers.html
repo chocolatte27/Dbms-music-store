@@ -1,0 +1,177 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TuneVault - Customers</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#15121f; --panel:#1e1a2c; --line:#332f47;
+  --text:#ece9f4; --muted:#9a94b0; --gold:#f0a830;
+  --ok:#6fcf97; --bad:#ef6b6b; color-scheme:dark;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--ink); color:var(--text); font:16px/1.5 "DM Sans",sans-serif; }
+a { color:var(--gold); text-decoration:none; }
+.top { display:flex; align-items:center; gap:2rem; flex-wrap:wrap; padding:1rem 1.5rem; border-bottom:1px solid var(--line); }
+.brand { font:600 1.4rem "Fraunces",serif; color:var(--text); }
+nav { display:flex; gap:1rem; flex-wrap:wrap; }
+nav a { color:var(--muted); }
+nav a.on { color:var(--gold); }
+main { max-width:1100px; margin:auto; padding:2rem 1.5rem 4rem; }
+h1,h2 { font-family:"Fraunces",serif; }
+h1 { margin:0 0 .4rem; }
+h2 { margin-top:2rem; }
+.sub { color:var(--muted); margin-bottom:1.5rem; }
+.msg { padding:.7rem 1rem; margin-bottom:1rem; border:1px solid; border-radius:6px; }
+.msg.ok { color:var(--ok); border-color:var(--ok); }
+.msg.error { color:var(--bad); border-color:var(--bad); }
+input,select,button {
+  font:inherit; color:var(--text); background:var(--panel);
+  border:1px solid var(--line); border-radius:6px; padding:.6rem .75rem;
+}
+button { cursor:pointer; background:var(--gold); color:var(--ink); font-weight:700; border-color:var(--gold); }
+.search { display:flex; gap:.6rem; flex-wrap:wrap; margin:1rem 0 1.5rem; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; }
+.field label { display:block; color:var(--muted); margin-bottom:.3rem; font-size:.9rem; }
+.field input { width:100%; }
+.field { margin-bottom:1rem; }
+table { width:100%; border-collapse:collapse; }
+th,td { text-align:left; padding:.7rem; border-bottom:1px solid var(--line); }
+th { color:var(--muted); font-weight:500; }
+.scroll { overflow-x:auto; }
+tbody tr:hover { background:var(--panel); }
+.edit-form { display:flex; gap:.4rem; flex-wrap:wrap; }
+.edit-form input { min-width:130px; }
+.section { margin-top:2rem; }
+@media(max-width:600px) { main { padding:1.2rem; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">TuneVault</a>
+  <nav>
+    <a href="{{ url_for('customers.customers') }}" class="on">Customers</a>
+    <a href="{{ url_for('customers.employees') }}">Employees</a>
+    <a href="{{ url_for('sales.invoices') }}">Sales</a>
+  </nav>
+</header>
+
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <div class="msg {{ category }}">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+<h1>Customer Management</h1>
+<p class="sub">View, search, add and update customer records.</p>
+<a href="{{ url_for('customers.purchase_history') }}">
+    View Purchase History
+</a>
+<h2>Add Customer</h2>
+
+<form method="post" action="{{ url_for('customers.add_customer') }}">
+  <div class="grid">
+    <div class="field">
+      <label>First name</label>
+      <input name="first_name" required>
+    </div>
+    <div class="field">
+      <label>Last name</label>
+      <input name="last_name" required>
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" name="email" required>
+    </div>
+    <div class="field">
+  <label>Country</label>
+  <select name="country">
+    <option value="">Select Country</option>
+    {% for item in countries %}
+      <option value="{{ item.Country }}">{{ item.Country }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="field">
+  <label>Support Representative</label>
+  <select name="support_rep">
+    <option value="">Select Representative</option>
+    {% for e in employees %}
+      <option value="{{ e.EmployeeId }}">
+        {{ e.FirstName }} {{ e.LastName }}
+      </option>
+    {% endfor %}
+  </select>
+</div>
+  </div>
+  <button type="submit">Add Customer</button>
+</form>
+
+<div class="section">
+<h2>Customer Records</h2>
+<form class="search" method="get">
+  <input type="search" name="q" value="{{ search }}" placeholder="Search customer name">
+  <select name="country">
+    <option value="">All countries</option>
+    {% for item in countries %}
+      <option value="{{ item.Country }}" {% if selected_country == item.Country %}selected{% endif %}>{{ item.Country }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Search</button>
+  <a href="{{ url_for('customers.customers') }}">Clear</a>
+</form>
+
+<div class="scroll">
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Name</th>
+  <th>Email</th>
+  <th>Country</th>
+  <th>Support Rep</th>
+  <th>Update</th>
+</tr>
+</thead>
+
+<tbody>
+{% for c in customers %}
+<tr>
+  <td>{{ c.CustomerId }}</td>
+  <td>{{ c.FirstName }} {{ c.LastName }}</td>
+  <td>{{ c.Email }}</td>
+  <td>{{ c.Country or '-' }}</td>
+  <td>{{ c.SupportRep or '-' }}</td>
+
+  <td>
+    <form class="edit-form" method="post"
+      action="{{ url_for('customers.edit_customer', customer_id=c.CustomerId) }}">
+      <input name="first_name" value="{{ c.FirstName }}" required aria-label="First name">
+      <input name="last_name" value="{{ c.LastName }}" required aria-label="Last name">
+      <input type="email" name="email" value="{{ c.Email }}" required aria-label="Email">
+      <button type="submit">Save</button>
+    </form>
+
+    <form method="POST"
+      action="{{ url_for('customers.delete_customer', customer_id=c.CustomerId) }}"
+      onsubmit="return confirm('Are you sure you want to delete this customer?')">
+      <button type="submit">Delete</button>
+    </form>
+  </td>
+</tr>
+
+{% else %}
+<tr><td colspan="6">No customers found.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</main>
+</body>
+</html>
