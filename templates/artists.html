@@ -1,0 +1,111 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TuneVault - Artists</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15121f;--panel:#1e1a2c;--line:#332f47;--text:#ece9f4;--muted:#9a94b0;--gold:#f0a830;--ok:#6fcf97;--bad:#ef6b6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 "DM Sans",sans-serif}
+a{color:var(--gold);text-decoration:none}
+.top{display:flex;gap:2rem;flex-wrap:wrap;padding:1rem 1.5rem;border-bottom:1px solid var(--line)}
+.brand{font:600 1.4rem "Fraunces",serif;color:var(--text)}
+nav{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+nav a{color:var(--muted)}
+nav a.on{color:var(--gold)}
+main{max-width:1000px;margin:auto;padding:2rem 1.5rem}
+h1,h2{font-family:"Fraunces",serif}
+h1{margin-bottom:.3rem}
+.sub,label,th{color:var(--muted)}
+.msg{padding:.7rem 1rem;margin:1rem 0;border:1px solid;border-radius:6px}
+.ok{color:var(--ok)}.error{color:var(--bad)}
+input,button{font:inherit;padding:.55rem .75rem;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+button{background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer;border-color:var(--gold)}
+form{margin:1rem 0}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.7rem;border-bottom:1px solid var(--line)}
+tbody tr:hover{background:var(--panel)}
+.scroll{overflow-x:auto}
+details{background:var(--panel);padding:1rem;border:1px solid var(--line);border-radius:6px;margin:1.5rem 0}
+summary{cursor:pointer}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.actions input{min-width:180px}
+.empty{color:var(--muted);padding:1.5rem 0}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/">TuneVault</a>
+<nav>
+<a class="on" href="{{ url_for('artists.artists') }}">Artists</a>
+<a href="{{ url_for('artists.albums') }}">Albums</a>
+<a href="{{ url_for('tracks.catalogue') }}">Tracks</a>
+<a href="{{ url_for('sales.invoices') }}">Sales</a>
+<a href="{{ url_for('customers.customers') }}">Customers</a>
+</nav>
+</header>
+
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category,message in messages %}
+<div class="msg {{ category }}">{{ message }}</div>
+{% endfor %}
+{% endwith %}
+
+<h1>Artist Management</h1>
+<p class="sub">View, search and manage artists in the music store.</p>
+
+<details>
+<summary>Add a new artist</summary>
+<form method="post" action="{{ url_for('artists.add_artist') }}">
+<label for="name">Artist name</label><br>
+<input id="name" name="name" required placeholder="Enter artist name">
+<button type="submit">Add Artist</button>
+</form>
+</details>
+
+<form method="get" action="{{ url_for('artists.artists') }}">
+<input type="search" name="q" value="{{ search }}" placeholder="Search artist name">
+<button type="submit">Search</button>
+<a href="{{ url_for('artists.artists') }}">Clear</a>
+</form>
+
+{% if artists %}
+<div class="scroll">
+<table>
+<thead>
+<tr><th>ID</th><th>Artist</th><th>Albums</th><th>Actions</th></tr>
+</thead>
+<tbody>
+{% for artist in artists %}
+<tr>
+<td>{{ artist.ArtistId }}</td>
+<td>{{ artist.Name }}</td>
+<td>{{ artist.AlbumCount }}</td>
+<td>
+<div class="actions">
+<form method="post" action="{{ url_for('artists.update_artist', artist_id=artist.ArtistId) }}">
+<input name="name" value="{{ artist.Name }}" required aria-label="Artist name">
+<button type="submit">Update</button>
+</form>
+<form method="post" action="{{ url_for('artists.delete_artist', artist_id=artist.ArtistId) }}" onsubmit="return confirm('Delete this artist?')">
+<button type="submit">Delete</button>
+</form>
+</div>
+</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No artists found.</p>
+{% endif %}
+
+<p><a href="{{ url_for('artists.albums') }}">Manage albums →</a></p>
+</main>
+</body>
+</html>
