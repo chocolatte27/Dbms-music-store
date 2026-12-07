@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TuneVault - Edit Employee</title>
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #15121f;
+    color: #ece9f4;
+    font: 16px "DM Sans", sans-serif;
+}
+
+header {
+    padding: 1rem 2rem;
+    border-bottom: 1px solid #332f47;
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.brand {
+    color: #ece9f4;
+    font: 600 1.4rem Fraunces, serif;
+    text-decoration: none;
+}
+
+nav {
+    display: flex;
+    gap: 1rem;
+}
+
+nav a {
+    color: #9a94b0;
+    text-decoration: none;
+}
+
+nav a.on {
+    color: #f0a830;
+}
+
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 2rem;
+}
+
+h1, h2 {
+    font-family: Fraunces, serif;
+}
+
+h2 {
+    font-size: 1.5rem;
+}
+
+.edit-form {
+    max-width: 650px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+label {
+    color: #9a94b0;
+}
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    background: #1f1b2b;
+    color: #f4f0fa;
+    border: 1px solid #393247;
+    border-radius: 7px;
+    font: inherit;
+}
+
+button {
+    background: #f4ad2f;
+    color: #171426;
+    border: none;
+    border-radius: 7px;
+    padding: 14px 18px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 25px;
+    color: #f0a830;
+    text-decoration: none;
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 1rem;
+    }
+
+    .edit-form {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a class="brand" href="/">TuneVault</a>
+
+    <nav>
+        <a href="{{ url_for('customers.customers') }}">Customers</a>
+        <a href="{{ url_for('customers.employees') }}" class="on">Employees</a>
+        <a href="{{ url_for('sales.invoices') }}">Sales</a>
+    </nav>
+</header>
+
+<main>
+
+<h1>Employee Management</h1>
+<h2>Edit Employee</h2>
+
+<form class="edit-form" method="POST">
+
+    <div class="field">
+        <label>First Name</label>
+        <input name="first_name" value="{{ employee.FirstName }}" required>
+    </div>
+
+    <div class="field">
+        <label>Last Name</label>
+        <input name="last_name" value="{{ employee.LastName }}" required>
+    </div>
+
+    <div class="field">
+        <label>Job Title</label>
+        <input name="title" value="{{ employee.Title or '' }}">
+    </div>
+
+    <div class="field">
+        <label>Email</label>
+        <input name="email" type="email" value="{{ employee.Email or '' }}">
+    </div>
+
+    <div class="field">
+        <label>Reports To</label>
+        <select name="reports_to">
+            <option value="">No Manager</option>
+            {% for emp in employees %}
+                <option value="{{ emp.EmployeeId }}"
+                    {% if employee.ReportsTo == emp.EmployeeId %}selected{% endif %}>
+                    {{ emp.FirstName }} {{ emp.LastName }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <button type="submit">Save Changes</button>
+    </div>
+
+</form>
+
+<a class="back-link" href="{{ url_for('customers.employees') }}">
+    ← Back to Employees
+</a>
+
+</main>
+</body>
+</html>

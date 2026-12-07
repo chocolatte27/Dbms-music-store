@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Purchase History | TuneVault</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #171426;
+            color: #fff;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #e7bd75;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+            background: #241f35;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #494158;
+        }
+
+        th {
+            background: #332a48;
+            color: #e7bd75;
+        }
+
+        tr:hover {
+            background: #39304d;
+        }
+
+        a {
+            color: #e7bd75;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Customer Purchase History</h1>
+    <p>View customer invoices and purchase details.</p>
+
+    <a href="{{ url_for('customers.customers') }}">← Back to Customers</a>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Customer ID</th>
+                <th>Customer Name</th>
+                <th>Email</th>
+                <th>Invoice ID</th>
+                <th>Invoice Date</th>
+                <th>Total Amount</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for p in purchases %}
+            <tr>
+                <td>{{ p.CustomerId }}</td>
+                <td>{{ p.FirstName }} {{ p.LastName }}</td>
+                <td>{{ p.Email }}</td>
+                <td>{{ p.InvoiceId or '-' }}</td>
+                <td>{{ p.InvoiceDate or '-' }}</td>
+                <td>
+                    {% if p.Total is not none %}
+                        ${{ "%.2f"|format(p.Total) }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>
